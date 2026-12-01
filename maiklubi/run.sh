@@ -8,5 +8,7 @@ if [ -z "$TOKEN" ]; then
   bashio::log.info "No mcp_token set; generated one, stored in /data/token (shown below once)."
   bashio::log.info "Token: ${TOKEN}"
 fi
+export SYNC_CALENDARS="$(bashio::config 'calendar_entities' | paste -sd, -)"
+export SYNC_DAYS="$(bashio::config 'sync_days')" SYNC_MINUTES="$(bashio::config 'sync_minutes')"
 export MCP_BEARER_TOKEN="$TOKEN" PORT=3939 MAIKLUBI_BIN=/app/node_modules/.bin/maiklubi
 exec node /app/server.mjs
