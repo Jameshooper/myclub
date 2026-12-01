@@ -43,7 +43,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             return web.Response(status=502, text="maiklubi add-on unreachable")
 
     webhook.async_register(
-        hass, DOMAIN, "maiklubi MCP", wid, _handle, allowed_methods=["POST", "GET", "DELETE"]
+        hass, DOMAIN, "maiklubi MCP", wid, _handle, allowed_methods=["POST", "GET"]
     )
     entry.async_on_unload(lambda: webhook.async_unregister(hass, wid))
 
