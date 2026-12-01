@@ -1,11 +1,12 @@
 name: maiklubi (myclub.fi)
-version: "0.1.0"
+version: "0.2.0"
 slug: maiklubi
 description: myclub.fi events, invoices and notifications as an MCP server and REST API
 arch: [amd64, aarch64]
 startup: application
 boot: auto
 init: false
+homeassistant_api: true
 ports:
   3939/tcp: 3939
 ports_description:
@@ -14,7 +15,14 @@ options:
   email: ""
   password: ""
   mcp_token: ""
+  calendar_entities: []
+  sync_days: 60
+  sync_minutes: 60
 schema:
   email: str
   password: password
   mcp_token: password?
+  calendar_entities:
+    - str
+  sync_days: int(1,365)
+  sync_minutes: int(5,1440)

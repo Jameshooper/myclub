@@ -9,6 +9,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
+import { startSyncLoop, syncOnce } from "./sync.mjs";
 
 const run = promisify(execFile);
 const CLI = process.env.MAIKLUBI_BIN || "maiklubi";
@@ -38,7 +39,7 @@ const whoArgs = (a) => [
 const ro = { readOnlyHint: true, openWorldHint: true };
 
 function build() {
-  const s = new McpServer({ name: "maiklubi", version: "0.1.0" });
+  const s = new McpServer({ name: "maiklubi", version: "0.2.0" });
 
   s.registerTool("summary", {
     description: "Best starting point: upcoming events with RSVP status, open invoices and recent notifications. Use all_members for the whole family.",
@@ -142,6 +143,15 @@ if (!port) {
     if (q.days && req.params.cmd === "summary") a.push("--days", String(parseInt(q.days, 10) || 14));
     const r = await cli(a);
     res.status(r.isError ? 502 : 200).type("application/json").send(r.content[0].text);
+  });
+  // Calendar sync into Home Assistant calendar entities (options: calendar_entities, sync_days, sync_minutes).
+  const entities = (process.env.SYNC_CALENDARS || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const days = parseInt(process.env.SYNC_DAYS, 10) || 60;
+  startSyncLoop({ cliBin: CLI, entities, days, minutes: parseInt(process.env.SYNC_MINUTES, 10) || 60 });
+  app.post("/api/sync", async (req, res) => {
+    if (!ok(req.headers.authorization)) return res.status(401).json({ error: "unauthorized" });
+    try { res.json(await syncOnce({ cliBin: CLI, entities, days })); }
+    catch (e) { res.status(502).json({ error: e.message }); }
   });
   app.all(["/mcp", "/mcp/:token"], (_req, res) => res.status(405).json({ error: "POST only" }));
   app.listen(Number(port), () => console.error(`maiklubi MCP on :${port}/mcp`));

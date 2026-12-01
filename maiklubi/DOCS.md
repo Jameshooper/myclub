@@ -1,7 +1,7 @@
 # maiklubi
 Set email + password (myclub.fi) in Configuration. Leave mcp_token empty to auto-generate (see log).
 
-- MCP: http://<ha-host>:3939/mcp/<token>  (expose over HTTPS for the Claude app, e.g. Cloudflare Tunnel or Nabu Casa-free reverse proxy)
+- MCP: http://<ha-host>:3939/mcp/<token>  (Claude needs an HTTPS URL: use Tailscale Funnel or a reverse proxy. The Nabu Casa webhook proxy app forwards to ONE MCP server only, and it is already used by HA-MCP.)
 - REST for HA: GET http://<ha-host>:3939/api/summary?all_members=1  with header Authorization: Bearer <token>
 
 HA sensor example:
@@ -13,3 +13,21 @@ rest:
       - name: maiklubi summary
         value_template: "ok"
         json_attributes: [events, invoices, notifications]
+
+## Calendar sync (practices and games -> Home Assistant -> Google family calendar)
+
+Set `calendar_entities` to one or more writable HA calendar entities, e.g.
+
+    calendar_entities:
+      - calendar.myclub        # local_calendar, shows up in HA
+      - calendar.perhe         # Google Calendar integration, goes to the family calendar/display
+
+Every `sync_minutes` (default 60) the add-on reads all family members' events (`--all-events`, so games
+and other non-joinable events are included) for the next `sync_days` (default 60) and creates the missing
+ones with HA's `calendar.create_event`. Titles are "<member>: <event>", the description carries the RSVP
+status and a `[myclub:...]` marker used to avoid duplicates. Trigger a sync now with
+`POST http://<ha-host>:3939/api/sync` (Authorization: Bearer <token>); progress is in the add-on log.
+
+Limits: events are only ever created. If myclub moves or cancels an event, the new time is added and the
+old copy stays until you delete it. The Google Calendar integration must be set up in HA first
+(Settings > Devices & services > Add > Google Calendar).
