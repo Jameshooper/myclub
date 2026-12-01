@@ -1,5 +1,5 @@
 name: maiklubi (myclub.fi)
-version: "0.2.0"
+version: "0.2.1"
 slug: maiklubi
 description: myclub.fi events, invoices and notifications as an MCP server and REST API
 arch: [amd64, aarch64]

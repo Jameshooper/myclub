@@ -32,7 +32,14 @@ export function startHaSetup({ token, port, log = console.error }) {
     if (done) return;
     try {
       const entries = await ha("/config/config_entries/entry");
-      if (Array.isArray(entries) && entries.some((e) => e.domain === DOMAIN)) { done = true; log("ha-setup: maiklubi_mcp already configured"); return; }
+      const mine = Array.isArray(entries) ? entries.find((e) => e.domain === DOMAIN) : null;
+      if (mine) {
+        if (mine.state !== "loaded") {
+          await ha(`/config/config_entries/entry/${mine.entry_id}/reload`, {});
+          log(`ha-setup: maiklubi_mcp was ${mine.state}; reloaded`);
+        } else log("ha-setup: maiklubi_mcp already configured");
+        done = true; return;
+      }
       const flow = await ha("/config/config_entries/flow", { handler: DOMAIN });
       const res = await ha(`/config/config_entries/flow/${flow.flow_id}`, {
         url: `http://${process.env.HOSTNAME_DNS || "e91e5bf2-maiklubi"}:${port}/mcp/${token}`,

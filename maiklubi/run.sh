@@ -10,5 +10,6 @@ if [ -z "$TOKEN" ]; then
 fi
 export SYNC_CALENDARS="$(bashio::config 'calendar_entities' | paste -sd, -)"
 export SYNC_DAYS="$(bashio::config 'sync_days')" SYNC_MINUTES="$(bashio::config 'sync_minutes')"
+export MAIKLUBI_CONFIG_PATH=/data/maiklubi/config.json
 export MCP_BEARER_TOKEN="$TOKEN" PORT=3939 MAIKLUBI_BIN=/app/node_modules/.bin/maiklubi
 exec node /app/server.mjs

@@ -11,6 +11,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { z } from "zod";
 import { startSyncLoop, syncOnce } from "./sync.mjs";
 import { startHaSetup } from "./ha-setup.mjs";
+import { bootstrapProfile } from "./bootstrap.mjs";
 
 const run = promisify(execFile);
 const CLI = process.env.MAIKLUBI_BIN || "maiklubi";
@@ -40,7 +41,7 @@ const whoArgs = (a) => [
 const ro = { readOnlyHint: true, openWorldHint: true };
 
 function build() {
-  const s = new McpServer({ name: "maiklubi", version: "0.2.0" });
+  const s = new McpServer({ name: "maiklubi", version: "0.2.1" });
 
   s.registerTool("summary", {
     description: "Best starting point: upcoming events with RSVP status, open invoices and recent notifications. Use all_members for the whole family.",
@@ -114,6 +115,7 @@ if (!port) {
     console.error("Set MCP_BEARER_TOKEN (>=32 chars) when using PORT.");
     process.exit(1);
   }
+  await bootstrapProfile();
   const { default: express } = await import("express");
   const app = express();
   app.use(express.json());
