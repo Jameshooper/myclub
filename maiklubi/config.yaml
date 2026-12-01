@@ -1,0 +1,20 @@
+name: maiklubi (myclub.fi)
+version: "0.1.0"
+slug: maiklubi
+description: myclub.fi events, invoices and notifications as an MCP server and REST API
+arch: [amd64, aarch64]
+startup: application
+boot: auto
+init: false
+ports:
+  3939/tcp: 3939
+ports_description:
+  3939/tcp: MCP (/mcp/<token>) and REST (/api/<cmd>)
+options:
+  email: ""
+  password: ""
+  mcp_token: ""
+schema:
+  email: str
+  password: password
+  mcp_token: password?
