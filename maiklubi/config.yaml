@@ -7,6 +7,9 @@ startup: application
 boot: auto
 init: false
 homeassistant_api: true
+map:
+  - type: homeassistant_config
+    read_only: false
 ports:
   3939/tcp: 3939
 ports_description:

@@ -79,7 +79,7 @@ function plusHour(t) {
   return new Date(Date.UTC(y, mo - 1, da, hh + 1, mm, ss)).toISOString().slice(0, 19).replace("T", " ");
 }
 
-async function ha(path, body) {
+export async function ha(path, body) {
   const r = await fetch(`${HA}${path}`, {
     method: body ? "POST" : "GET",
     headers: { Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}`, "Content-Type": "application/json" },

@@ -10,6 +10,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
 import { startSyncLoop, syncOnce } from "./sync.mjs";
+import { startHaSetup } from "./ha-setup.mjs";
 
 const run = promisify(execFile);
 const CLI = process.env.MAIKLUBI_BIN || "maiklubi";
@@ -148,6 +149,7 @@ if (!port) {
   const entities = (process.env.SYNC_CALENDARS || "").split(",").map((x) => x.trim()).filter(Boolean);
   const days = parseInt(process.env.SYNC_DAYS, 10) || 60;
   startSyncLoop({ cliBin: CLI, entities, days, minutes: parseInt(process.env.SYNC_MINUTES, 10) || 60 });
+  if (process.env.SUPERVISOR_TOKEN) startHaSetup({ token, port });
   app.post("/api/sync", async (req, res) => {
     if (!ok(req.headers.authorization)) return res.status(401).json({ error: "unauthorized" });
     try { res.json(await syncOnce({ cliBin: CLI, entities, days })); }

@@ -31,3 +31,16 @@ status and a `[myclub:...]` marker used to avoid duplicates. Trigger a sync now 
 Limits: events are only ever created. If myclub moves or cancels an event, the new time is added and the
 old copy stays until you delete it. The Google Calendar integration must be set up in HA first
 (Settings > Devices & services > Add > Google Calendar).
+
+## MCP through Nabu Casa (no extra tunnel)
+
+On start the add-on installs a small custom integration (`custom_components/maiklubi_mcp`, via the
+`homeassistant_config` mapping) and creates its config entry through HA's API. The integration registers
+its own HA webhook and forwards it to this add-on's `/mcp/<token>` endpoint. Nabu Casa Remote UI exposes
+`https://<your-id>.ui.nabu.casa/api/webhook/<id>` without HA login, so the long random webhook id is the secret.
+
+1. Update/start the add-on. First time only: **restart Home Assistant** (a log line says so).
+2. A persistent notification "maiklubi MCP" in HA shows the full URL.
+3. Claude > Settings > Connectors > Add custom connector > paste that URL (leave OAuth fields blank).
+
+It is independent of the HA-MCP webhook proxy add-on, which keeps serving HA-MCP. Requires Nabu Casa Remote UI enabled.

@@ -1,0 +1,12 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "maiklubi MCP",
+        "description": "Normally filled in automatically by the maiklubi add-on.",
+        "data": { "url": "Add-on MCP URL", "webhook_id": "Webhook id (blank = generate)" }
+      }
+    },
+    "abort": { "single_instance_allowed": "Already configured." }
+  }
+}
