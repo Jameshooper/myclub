@@ -1,5 +1,5 @@
 name: maiklubi (myclub.fi)
-version: "0.2.1"
+version: "0.2.2"
 slug: maiklubi
 description: myclub.fi events, invoices and notifications as an MCP server and REST API
 arch: [amd64, aarch64]
@@ -19,6 +19,7 @@ options:
   password: ""
   mcp_token: ""
   calendar_entities: []
+  exclude_members: []
   sync_days: 60
   sync_minutes: 60
 schema:
@@ -27,5 +28,7 @@ schema:
   mcp_token: password?
   calendar_entities:
     - str
+  exclude_members:
+    - str?
   sync_days: int(1,365)
   sync_minutes: int(5,1440)

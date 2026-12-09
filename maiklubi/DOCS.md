@@ -22,6 +22,10 @@ Set `calendar_entities` to one or more writable HA calendar entities, e.g.
       - calendar.myclub        # local_calendar, shows up in HA
       - calendar.perhe         # Google Calendar integration, goes to the family calendar/display
 
+Use `exclude_members` (list of member names exactly as myclub shows them, case-insensitive) to keep
+some members of the myclub login out of the calendar sync, e.g. `exclude_members: ["Annika S"]`.
+It only affects the calendar sync, not the MCP/REST output. Already-created events are not removed.
+
 Every `sync_minutes` (default 60) the add-on reads all family members' events (`--all-events`, so games
 and other non-joinable events are included) for the next `sync_days` (default 60) and creates the missing
 ones with HA's `calendar.create_event`. Titles are "<member>: <event>", the description carries the RSVP

@@ -41,7 +41,7 @@ const whoArgs = (a) => [
 const ro = { readOnlyHint: true, openWorldHint: true };
 
 function build() {
-  const s = new McpServer({ name: "maiklubi", version: "0.2.1" });
+  const s = new McpServer({ name: "maiklubi", version: "0.2.2" });
 
   s.registerTool("summary", {
     description: "Best starting point: upcoming events with RSVP status, open invoices and recent notifications. Use all_members for the whole family.",
@@ -150,11 +150,12 @@ if (!port) {
   // Calendar sync into Home Assistant calendar entities (options: calendar_entities, sync_days, sync_minutes).
   const entities = (process.env.SYNC_CALENDARS || "").split(",").map((x) => x.trim()).filter(Boolean);
   const days = parseInt(process.env.SYNC_DAYS, 10) || 60;
-  startSyncLoop({ cliBin: CLI, entities, days, minutes: parseInt(process.env.SYNC_MINUTES, 10) || 60 });
+  const excludeMembers = (process.env.SYNC_EXCLUDE_MEMBERS || "").split("|").map((x) => x.trim()).filter(Boolean);
+  startSyncLoop({ cliBin: CLI, entities, days, excludeMembers, minutes: parseInt(process.env.SYNC_MINUTES, 10) || 60 });
   if (process.env.SUPERVISOR_TOKEN) startHaSetup({ token, port });
   app.post("/api/sync", async (req, res) => {
     if (!ok(req.headers.authorization)) return res.status(401).json({ error: "unauthorized" });
-    try { res.json(await syncOnce({ cliBin: CLI, entities, days })); }
+    try { res.json(await syncOnce({ cliBin: CLI, entities, days, excludeMembers })); }
     catch (e) { res.status(502).json({ error: e.message }); }
   });
   app.all(["/mcp", "/mcp/:token"], (_req, res) => res.status(405).json({ error: "POST only" }));
