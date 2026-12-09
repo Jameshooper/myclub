@@ -32,7 +32,7 @@ export function parseConcatenatedJson(text) {
   return out;
 }
 
-export async function fetchEvents(cliBin, days) {
+export async function fetchEvents(cliBin, days, excludeMembers = []) {
   const { stdout } = await run(cliBin, ["events", "list", "--all-members", "--all-events", "--json"], {
     timeout: 120_000, maxBuffer: 20 * 1024 * 1024, env: process.env,
   });
@@ -40,7 +40,9 @@ export async function fetchEvents(cliBin, days) {
   const from = ymd(today);
   const to = ymd(new Date(today.getTime() + days * 86400_000));
   const events = [];
+  const skip = new Set(excludeMembers.map((m) => m.trim().toLowerCase()).filter(Boolean));
   for (const pair of parseConcatenatedJson(stdout)) {
+    if (skip.has(String(pair.member ?? "").trim().toLowerCase())) continue;
     for (const e of pair.events ?? []) {
       if (!e.starts_at) continue; // month-only entries have no usable time
       const day = e.starts_at.slice(0, 10);
@@ -101,10 +103,10 @@ async function existingKeys(entity, days) {
   return new Set(events.map((e) => MARK.exec(e.description ?? "")?.[1]).filter(Boolean));
 }
 
-export async function syncOnce({ cliBin, entities, days, log = console.error }) {
+export async function syncOnce({ cliBin, entities, days, excludeMembers = [], log = console.error }) {
   if (!entities.length) return { skipped: "no calendar_entities configured" };
   if (!process.env.SUPERVISOR_TOKEN) throw new Error("SUPERVISOR_TOKEN missing (homeassistant_api not enabled)");
-  const events = await fetchEvents(cliBin, days);
+  const events = await fetchEvents(cliBin, days, excludeMembers);
   const result = { events: events.length, created: 0, failed: 0, targets: {} };
   for (const entity of entities) {
     let have;
@@ -122,13 +124,13 @@ export async function syncOnce({ cliBin, entities, days, log = console.error }) 
   return result;
 }
 
-export function startSyncLoop({ cliBin, entities, days, minutes, log = console.error }) {
+export function startSyncLoop({ cliBin, entities, days, minutes, excludeMembers = [], log = console.error }) {
   if (!entities.length) { log("calendar sync disabled (calendar_entities is empty)"); return; }
   let busy = false;
   const tick = async () => {
     if (busy) return;
     busy = true;
-    try { log(`calendar sync: ${JSON.stringify(await syncOnce({ cliBin, entities, days, log }))}`); }
+    try { log(`calendar sync: ${JSON.stringify(await syncOnce({ cliBin, entities, days, excludeMembers, log }))}`); }
     catch (e) { log(`calendar sync failed: ${e.message}`); }
     finally { busy = false; }
   };
