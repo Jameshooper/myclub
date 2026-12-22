@@ -42,7 +42,7 @@ const whoArgs = (a) => [
 const ro = { readOnlyHint: true, openWorldHint: true };
 
 function build() {
-  const s = new McpServer({ name: "maiklubi", version: "0.3.0" });
+  const s = new McpServer({ name: "maiklubi", version: "0.3.1" });
 
   s.registerTool("summary", {
     description: "Best starting point: upcoming events with RSVP status, open invoices and recent notifications. Use all_members for the whole family.",

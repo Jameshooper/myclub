@@ -1,6 +1,7 @@
 """The schedule command, the private link and the Games page."""
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 import hashlib
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -124,3 +125,11 @@ def test_the_page_only_reads():
 def test_the_shared_style_is_the_agreed_copy():
     """home.css comes from the koti repo: change it there first, then here with its checksum."""
     assert hashlib.sha256((panel.WWW / "home.css").read_bytes()).hexdigest() == "34938ac61c3ca35154151a8bdaf5f1ec7c86387cfbc06828973e93fff4cc8a4b"
+
+
+def test_page_is_registered_as_soon_as_its_file_has_loaded():
+    """Home Assistant does not wait for a top-level await: a page not yet registered then stays blank."""
+    script = (panel.WWW / "games-panel.js").read_text(encoding="utf-8")
+    assert not [line for line in script.splitlines() if re.match(r"(?:(?:const|let|var|export)\b.*=\s*)?await\b", line)]
+    # the one background load, which tries again when the phone has no connection
+    assert "(async () => {\n  for (let n = 0; !HOME_CSS; n++) {" in script

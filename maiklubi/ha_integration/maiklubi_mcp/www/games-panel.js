@@ -4,11 +4,39 @@
  * Assistant for one thing, the schedule (maiklubi_mcp/schedule), and changes nothing: replying
  * is done on myclub.fi, which each event links to. Koti shows this page as its Games tab. */
 
-const local = (file) => new URL(`./${file}${new URL(import.meta.url).search}`, import.meta.url);
-const [HOME_CSS, { membersOf, visible, byMonth, overlaps, keyOf }] = await Promise.all([
-  fetch(local("home.css")).then((r) => { if (!r.ok) throw new Error(`home.css: ${r.status}`); return r.text(); }),
-  import(local("games-data.js")),
-]);
+/* The shared look and this page's data code, loaded with this file's own ?v= suffix so a new version
+ * reaches phones. Never wait for them at the top of this file: Home Assistant opens the page as soon
+ * as the file has loaded, and a page that is not registered by then stays blank. */
+const local = (file, n) => new URL(`./${file}${new URL(import.meta.url).search || "?v="}${n ? `&try=${n}` : ""}`, import.meta.url);
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+const waiting = new Set();
+let HOME_CSS = "", membersOf, visible, byMonth, overlaps, keyOf;
+const wait = (page, text = "Loading…") => {
+  const note = document.createElement("p");
+  note.setAttribute("role", "status");
+  note.style.cssText = "margin:0;padding:40vh 24px 0;text-align:center;font:16px -apple-system,system-ui,sans-serif;color:var(--secondary-text-color,#777)";
+  note.textContent = text;
+  page.shadowRoot.replaceChildren(note);
+};
+(async () => {
+  for (let n = 0; !HOME_CSS; n++) {
+    try {
+      const [css, data] = await Promise.race([
+        Promise.all([fetch(local("home.css", n)), import(local("games-data.js", n))]),
+        pause(10000).then(() => { throw new Error("timeout"); }),
+      ]);
+      if (!css.ok) throw new Error(`home.css: ${css.status}`);
+      const text = await css.text();
+      ({ membersOf, visible, byMonth, overlaps, keyOf } = data);
+      HOME_CSS = text;
+    } catch (_) {  // a phone waking up often has no connection for a moment
+      if (n > 1) waiting.forEach((page) => wait(page, "No connection to Home Assistant. Trying again…"));
+      await pause(Math.min(500 * 2 ** n, 8000));
+    }
+  }
+  waiting.forEach((page) => { page.shadowRoot.replaceChildren(); if (page._hass) page.hass = page._hass; });
+  waiting.clear();
+})();
 
 const CSS = `
 * { box-sizing: border-box; min-width: 0; }
@@ -47,6 +75,7 @@ class GamesPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
+    if (!HOME_CSS) { waiting.add(this); wait(this); }
     this._events = null;   // null until the first answer
     this._member = "";
     this._practices = false;
@@ -59,6 +88,7 @@ class GamesPanel extends HTMLElement {
   set hass(h) {
     this._hass = h;
     this.toggleAttribute("dark", !!(h && h.themes && h.themes.darkMode));
+    if (!HOME_CSS) return;  // set again when the look has loaded
     if (!this._built) { this._build(); this._load(); }
   }
 
