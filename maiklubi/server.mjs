@@ -9,9 +9,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
-import { startSyncLoop, syncOnce } from "./sync.mjs";
+import { fetchPairs, startSyncLoop, syncOnce } from "./sync.mjs";
+import { toSchedule } from "./schedule.mjs";
 import { startHaSetup } from "./ha-setup.mjs";
-import { bootstrapProfile } from "./bootstrap.mjs";
+import { retryBootstrap } from "./bootstrap.mjs";
 
 const run = promisify(execFile);
 const CLI = process.env.MAIKLUBI_BIN || "maiklubi";
@@ -41,7 +42,7 @@ const whoArgs = (a) => [
 const ro = { readOnlyHint: true, openWorldHint: true };
 
 function build() {
-  const s = new McpServer({ name: "maiklubi", version: "0.2.2" });
+  const s = new McpServer({ name: "maiklubi", version: "0.3.0" });
 
   s.registerTool("summary", {
     description: "Best starting point: upcoming events with RSVP status, open invoices and recent notifications. Use all_members for the whole family.",
@@ -115,7 +116,6 @@ if (!port) {
     console.error("Set MCP_BEARER_TOKEN (>=32 chars) when using PORT.");
     process.exit(1);
   }
-  await bootstrapProfile();
   const { default: express } = await import("express");
   const app = express();
   app.use(express.json());
@@ -136,6 +136,12 @@ if (!port) {
   });
   // Plain REST for Home Assistant (rest/command_line sensors): GET /api/summary?all_members=1&days=7
   const REST = { summary: ["summary"], events: ["events", "list"], invoices: ["invoices", "list"], notifications: ["notifications", "list"] };
+  // The Games page in Home Assistant: every member's timed events, without the excluded members.
+  app.get("/api/schedule", async (req, res) => {
+    if (!ok(req.headers.authorization)) return res.status(401).json({ error: "unauthorized" });
+    try { res.json({ events: toSchedule(await fetchPairs(CLI), excludeMembers) }); }
+    catch (e) { console.error(`schedule failed: ${String(e.stderr || e.message).trim().slice(0, 200)}`); res.status(502).json({ error: "myclub did not answer" }); }
+  });
   app.get("/api/:cmd", async (req, res) => {
     if (!ok(req.headers.authorization)) return res.status(401).json({ error: "unauthorized" });
     const base = REST[req.params.cmd];
@@ -151,7 +157,9 @@ if (!port) {
   const entities = (process.env.SYNC_CALENDARS || "").split(",").map((x) => x.trim()).filter(Boolean);
   const days = parseInt(process.env.SYNC_DAYS, 10) || 60;
   const excludeMembers = (process.env.SYNC_EXCLUDE_MEMBERS || "").split("|").map((x) => x.trim()).filter(Boolean);
-  startSyncLoop({ cliBin: CLI, entities, days, excludeMembers, minutes: parseInt(process.env.SYNC_MINUTES, 10) || 60 });
+  const syncNow = startSyncLoop({ cliBin: CLI, entities, days, excludeMembers, minutes: parseInt(process.env.SYNC_MINUTES, 10) || 60 });
+  // Not awaited: the server answers while myclub is unreachable, and the sync starts once signed in
+  retryBootstrap({ onReady: () => syncNow?.() });
   if (process.env.SUPERVISOR_TOKEN) startHaSetup({ token, port });
   app.post("/api/sync", async (req, res) => {
     if (!ok(req.headers.authorization)) return res.status(401).json({ error: "unauthorized" });

@@ -4,9 +4,22 @@
       "user": {
         "title": "maiklubi MCP",
         "description": "Normally filled in automatically by the maiklubi add-on.",
-        "data": { "url": "Add-on MCP URL", "webhook_id": "Webhook id (blank = generate)" }
+        "data": {
+          "url": "Add-on MCP URL",
+          "webhook_id": "Webhook id (blank = generate)"
+        }
       }
     },
-    "abort": { "single_instance_allowed": "Already configured." }
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Private link for Claude",
+        "description": "Add this as a custom connector URL in Claude:\n\n`{link}`\n\nKeep it to yourself. Anyone who has it can read the family's schedule and invoices, and answer invitations."
+      }
+    }
   }
 }
