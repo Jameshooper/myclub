@@ -9,7 +9,7 @@ import { loadConfig, saveConfig, obfuscateSecret } from "maiklubi/dist/config.js
 export async function bootstrapProfile({ email, password, log = console.error, makeSession = () => new MyClubSession() } = {}) {
   email = (email ?? process.env.MAIKLUBI_EMAIL ?? "").trim();
   password = password ?? process.env.MAIKLUBI_PASSWORD;
-  if (!email || !password) { log("bootstrap: email/password not set in the add-on configuration"); return false; }
+  if (!email || !password) { log("bootstrap: email/password not set in the add-on configuration"); return null; }
   try {
     const session = makeSession();
     await session.login(email, password);
@@ -26,5 +26,19 @@ export async function bootstrapProfile({ email, password, log = console.error, m
   } catch (e) {
     log(`bootstrap: login/discovery failed: ${String(e.message ?? e).slice(0, 200)}`);
     return false;
+  }
+}
+
+const MINUTES = [1, 5, 15, 60];
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/* Keeps signing in until it works. The gaps grow to an hour, so a wrong password is not sent to
+ * myclub over and over. null from bootstrap means there is nothing to sign in with. */
+export async function retryBootstrap({ bootstrap = bootstrapProfile, onReady = () => {}, wait = pause } = {}) {
+  for (let i = 0; ; i++) {
+    const ok = await bootstrap();
+    if (ok) { onReady(); return true; }
+    if (ok === null) return false;
+    await wait(MINUTES[Math.min(i, MINUTES.length - 1)] * 60_000);
   }
 }

@@ -46,7 +46,7 @@ export function startHaSetup({ token, port, log = console.error }) {
         webhook_id: webhookId(),
       });
       done = res.type === "create_entry";
-      log(done ? "ha-setup: maiklubi_mcp configured; see the Home Assistant notification for the Claude URL" : `ha-setup: unexpected flow result ${res.type}`);
+      log(done ? "ha-setup: maiklubi_mcp configured; the Claude link is under Settings > Devices & services > maiklubi MCP > Configure" : `ha-setup: unexpected flow result ${res.type}`);
     } catch (e) {
       if (!warned) { warned = true; log(`ha-setup: waiting for Home Assistant to load the integration (restart HA once): ${String(e.message).slice(0, 120)}`); }
     }

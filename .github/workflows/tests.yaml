@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: npm ci --ignore-scripts
+        working-directory: maiklubi
+      - run: npm test
+        working-directory: maiklubi
+      - run: node --test tests/js/*.test.mjs
+      - run: pip install -r requirements_test.txt
+      - run: pytest --tb=short

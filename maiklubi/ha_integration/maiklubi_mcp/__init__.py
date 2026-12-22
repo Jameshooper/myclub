@@ -3,6 +3,8 @@
 Nabu Casa Remote UI forwards https://<id>.ui.nabu.casa/api/webhook/<webhook_id> to Home Assistant
 without HA authentication, so the long random webhook id is the secret. The request is forwarded
 unchanged to the add-on's MCP URL (which itself contains the add-on token).
+
+It also shows the Games page (panel.py) with the schedule the add-on fetches (schedule.py).
 """
 from __future__ import annotations
 
@@ -14,12 +16,25 @@ from homeassistant.components import persistent_notification, webhook
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_URL, CONF_WEBHOOK_ID
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
+from .panel import async_register_panel, async_remove_panel
+from .schedule import Schedule, async_register_command
 
 _LOGGER = logging.getLogger(__name__)
 _PASS = ("Content-Type", "Accept", "Mcp-Session-Id", "Mcp-Protocol-Version")
+
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """The command stays for as long as Home Assistant runs; it needs a set-up entry to answer."""
+    async_register_command(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -47,25 +62,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     entry.async_on_unload(lambda: webhook.async_unregister(hass, wid))
 
-    path = f"/api/webhook/{wid}"
-    base = None
-    try:
-        from homeassistant.components import cloud
+    # The link itself is a secret, so it is shown only in the Configure dialog, to admins.
+    # Older versions put it in a notification: take that away.
+    persistent_notification.async_dismiss(hass, DOMAIN)
+    _LOGGER.info("maiklubi MCP webhook ready")
 
-        base = cloud.async_remote_ui_url(hass)
-    except Exception:  # noqa: BLE001 - cloud missing/not connected: fall back to the path only
-        pass
-    url = f"{base}{path}" if base else f"<your Nabu Casa remote URL>{path}"
-    persistent_notification.async_create(
-        hass,
-        f"Add this as a custom connector URL in Claude:\n\n`{url}`",
-        title="maiklubi MCP",
-        notification_id=DOMAIN,
-    )
-    _LOGGER.info("maiklubi MCP webhook ready (%s)", path[:24] + "...")
+    hass.data[DOMAIN] = Schedule(hass, target)
+    await async_register_panel(hass)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    persistent_notification.async_dismiss(hass, DOMAIN)
+    async_remove_panel(hass)
+    hass.data.pop(DOMAIN, None)
     return True

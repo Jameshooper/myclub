@@ -4,4 +4,10 @@ Unofficial Home Assistant add-on that wraps the [maiklubi](https://github.com/ja
 
 Install: Home Assistant > Settings > Add-ons > Add-on Store > ⋮ > Repositories > add `https://github.com/Jameshooper/myclub`.
 
-v0.2: syncs events into HA calendars and exposes the MCP through your Nabu Casa URL. See `maiklubi/DOCS.md`.
+It syncs events into HA calendars, adds a Games page to the sidebar and exposes the MCP through your Nabu Casa URL. See `maiklubi/DOCS.md`.
+
+## Development
+
+    cd maiklubi && npm ci && npm test      # the add-on
+    node --test tests/js/*.test.mjs        # the Games page's logic
+    pip install -r requirements_test.txt && pytest   # the integration, and the sync against a test calendar
